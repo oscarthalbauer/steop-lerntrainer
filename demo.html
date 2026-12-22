@@ -50,7 +50,7 @@ p{margin:0 0 12px;max-width:68ch}a{color:inherit}button,input,select,textarea{fo
 </style>
 <header class="top"><div class="wrap"><a class="brand cond" href="#heute"><span class="mark"></span>StEOP Basislager</a>
 <nav class="nav" aria-label="Bereiche"><a href="#heute">Heute</a><a href="#plan">Plan</a><a href="#test">Test</a><a href="#rechnen">Rechnen</a><a href="#vwl">VWL</a><a href="#kartei">Kartei<i id="due" hidden></i></a><a href="#hilfe">Hilfe</a></nav></div></header>
-<div class="note" id="demo" hidden><div class="wrap"><span><b>Demo mit Beispieldaten.</b> Alles lässt sich anklicken. Gespeichert wird nur in diesem Browser.</span><button type="button" id="empty">Leer starten</button></div></div>
+<div class="note" id="demo" hidden><div class="wrap"><span><b>Demo mit Beispieldaten.</b> Alles lässt sich anklicken. Gespeichert wird erst, wenn du etwas bedienst, und nur in diesem Browser.</span><button type="button" id="empty">Leer starten</button></div></div>
 <div id="tm" role="timer" aria-label="Lernzeit"><b class="cond num" id="tmT">50:00</b><span class="sm" id="tmN"></span><button type="button" id="tmP">Pause</button><button type="button" id="tmX">Beenden</button></div>
 
 <main>
@@ -147,6 +147,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:28px}
 <h2>Wie der Plan rechnet</h2><p>Je schwächer das Level, desto mehr Stunden bekommt eine Prüfung. Die Stunden verteilen sich gleichmäßig bis zum Termin. Wird es eng, hat die Prüfung Vorrang, bei der pro verbleibendem Tag am meisten fehlt. Zuerst kommt Stoff, dann Üben, dann ganze Klausuren. Der letzte Lerntag gehört der Generalprobe.</p>
 <h2>Womit du lernst</h2><p>Aufgaben und Aussagen hier sind eigens formuliert. Sie ersetzen Lehrbuch, Skript und Vorlesung nicht.<span id="own"> Mit Einladung kannst du aus den Blöcken auch die ausführlichen Trainer öffnen.</span></p>
 <h2>Auf ein anderes Gerät mitnehmen</h2><p>Alles liegt nur in diesem Browser. Kopier den Code und füg ihn auf dem anderen Gerät hier ein.</p><textarea id="bk" aria-label="Sicherungscode" spellcheck="false"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="bkE">Code erstellen und kopieren</button><button class="btn" id="bkI">Code übernehmen</button><span class="mute sm" id="bkN" role="status"></span></div>
+<p id="leg" hidden class="mute sm" style="margin-top:32px">Medieninhaber: Oscar Thalbauer, Wien. Kein Angebot der WU Wien. <a href="index.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
 </div></section>
 </main>
 <script>
@@ -403,7 +404,9 @@ let S=fresh();
 function norm(o){const f=fresh(),n={...f,...o};if(o.v!==2){n.v=2;n.hpd=+o.hpd||3;n.wd=o.dpw==="7"?[0,1,2,3,4,5,6]:o.dpw==="5"?[1,2,3,4,5]:f.wd;for(const c in n.res)n.hist[c]=[{p:n.res[c].p,at:n.res[c].at}];if(o.plan)n.plan={made:o.plan.made,days:o.plan.days.map(d=>({d:d.d,ex:d.ex,b:d.b.map(b=>({id:b.id,c:b.c,ph:b.ph,t:null,x:b.txt}))})),N:o.plan.N,short:o.plan.short||{},act:o.plan.act};delete n.ans;delete n.dpw}
  if(!cB(n.cur))n.cur="bwdi";return n}
 let had=false;try{const r=localStorage.getItem(KEY);if(r){S=norm(JSON.parse(r));had=true}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* Demo: erst speichern, wenn jemand sie wirklich bedient */
+let used=!DEMO||had;if(DEMO)["pointerdown","keydown"].forEach(t=>addEventListener(t,()=>used=true,{capture:true}));
+const save=()=>{if(!used)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- Plan ---------- */
 const hours=c=>{const r=S.res[c.id],p=r?r.p/100:.45,f=(S.self[c.id]?.cov??1)/4;return Math.max(6,Math.round(c.base*(1.15-.85*p)*(1-.25*f)))};
@@ -590,7 +593,7 @@ function route(){const v=cur();for(const k in V)$("v-"+k).classList.toggle("on",
 function sample(){const T=NOW();S=fresh();const mk=(p,t,ago,h)=>({p,k:Math.round(p*.33),n:33,t,at:add(T,-ago)});S.res={bwdi:mk(54,{g:75,s:75,f:36,o:60,d:67},9),eor:mk(71,{1:80,2:80,3:60,4:80,5:75,6:50,7:60},9),vwz:mk(43,{z1:75,z2:50,z3:75,z4:60,v1:40,v2:17,v3:20},8)};S.hist={bwdi:[{p:38,at:add(T,-24)},{p:54,at:add(T,-9)}],eor:[{p:71,at:add(T,-9)}],vwz:[{p:43,at:add(T,-8)}]};S.self={bwdi:{cov:2},eor:{cov:3},vwz:{cov:1}};S.dates={bwdi:add(T,26),eor:add(T,34),vwz:add(T,43)};S.hpd=4;S.wd=[0,1,2,3,4,5,6];const o=pd(T).getDay();S.wd=S.wd.filter(d=>d!==(o+3)%7);
  ["f","s","g","d"].forEach((t,i)=>{S.done[add(T,-3)+"|bwdi|x"+i]={t,ph:"Stoff"}});["1","6","7"].forEach((t,i)=>{S.done[add(T,-2)+"|eor|x"+i]={t,ph:"Stoff"}});["v2","v2","z2"].forEach((t,i)=>{S.done[add(T,-1)+"|vwz|x"+i]={t,ph:"Stoff"}});S.plan=build();const td=S.plan.days.find(d=>d.d===T);if(td?.b[0])S.done[td.b[0].id]={t:td.b[0].t,ph:td.b[0].ph};
  [["bwdi","f",0],["eor","7",1],["vwz","z2",0],["vwz","v2",1],["eor","6",0]].forEach(([c,t,i],j)=>S.cards[POOL[c][t][i].id]={b:j%3,due:T,c});[["bwdi","d",0],["vwz","z4",2],["eor","4",3],["bwdi","o",3]].forEach(([c,t,i],j)=>S.cards[POOL[c][t][i].id]={b:j%4,due:add(T,2+j*3),c});S.gen={npv1:{k:3,n:5},bep:{k:4,n:4},win:{k:1,n:4}};save()}
-if(DEMO){$("demo").hidden=false;$("own").hidden=true;if(!had||(S.auto&&diff(S.auto,NOW())>0)){sample();S.auto=NOW();save()}$("empty").onclick=()=>{S=fresh();save();$("demo").querySelector("span").textContent="Leer gestartet. Gespeichert wird nur in diesem Browser.";$("empty").hidden=true;location.hash==="#heute"?route():location.hash="#heute";route()}}
+if(DEMO){$("demo").hidden=false;$("own").hidden=true;$("leg").hidden=false;if(!had||(S.auto&&diff(S.auto,NOW())>0)){sample();S.auto=NOW();save()}$("empty").onclick=()=>{S=fresh();save();$("demo").querySelector("span").textContent="Leer gestartet. Gespeichert wird nur in diesem Browser.";$("empty").hidden=true;location.hash==="#heute"?route():location.hash="#heute";route()}}
 addEventListener("hashchange",route);route();
 
 }
